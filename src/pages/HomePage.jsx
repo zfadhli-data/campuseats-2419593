@@ -1,20 +1,37 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import VendorCard from '../components/VendorCard';
 import MenuList from '../components/MenuList';
 import { Loading, ErrorMessage } from '../components/Status';
 import { useVendors } from '../hooks/useVendors';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useAuth } from '../hooks/useAuth';
 
 function HomePage() {
   const { vendors, loading, error, reload } = useVendors();
+  const { user } = useAuth();
   const navigate = useNavigate();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedCategory = searchParams.get('cat') || 'All';
 
+  // Simpan pilihan sort mengikut user.uid apabila log masuk
+  const [savedSort, setSavedSort] = useLocalStorage(
+    user ? `ce-sort-${user.uid}` : 'ce-sort-temp',
+    'default'
+  );
+  // State sementara untuk guest (tidak disimpan jika refresh/logout)
+  const [guestSort, setGuestSort] = useState('default');
 
-  const [sortOrder, setSortOrder] = useLocalStorage('campuseats-sort-order', 'default');
+  const sortOrder = user ? savedSort : guestSort;
+
+  const handleSortChange = (newSort) => {
+    if (user) {
+      setSavedSort(newSort);
+    } else {
+      setGuestSort(newSort);
+    }
+  };
 
   if (loading) return <Loading />;
   if (error) return <ErrorMessage message={error} onRetry={reload} />;
@@ -27,12 +44,10 @@ function HomePage() {
     ...new Set(primaryVendor.menu.map((item) => item.category)),
   ];
 
-
   const filteredMenu =
     selectedCategory === 'All'
       ? primaryVendor.menu
       : primaryVendor.menu.filter((item) => item.category === selectedCategory);
-
 
   const sortedMenu = [...filteredMenu].sort((a, b) => {
     if (sortOrder === 'price-low') return a.price - b.price;
@@ -77,7 +92,7 @@ function HomePage() {
               id="sort"
               className="sort-select"
               value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
+              onChange={(e) => handleSortChange(e.target.value)}
             >
               <option value="default">Default</option>
               <option value="price-low">Price: Low to High</option>

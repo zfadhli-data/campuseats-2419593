@@ -1,32 +1,43 @@
-import React from 'react';
-import { NavLink, Link } from 'react-router';
-import { useCart } from '../hooks/useCart';
+import { NavLink, useNavigate } from 'react-router'
+import { useCart } from '../hooks/useCart.js'
+import { useAuth } from '../hooks/useAuth.js'
 
 function Header() {
-    const { count } = useCart();
+    const { count } = useCart()
+    const { user, logout } = useAuth()
+    const navigate = useNavigate()
+
+    async function handleLogout() {
+        await logout()
+        navigate('/')
+    }
 
     return (
         <header className="header">
-            {/* Brand / Logo Section */}
-            <Link to="/" className="brand-logo">
-                <span className="logo-icon">🍽</span>
+            <NavLink to="/" end className="logo-link">
                 <h1 className="logo">CampusEats</h1>
-            </Link>
-
-            {/* Navigation Links */}
+            </NavLink>
             <nav className="nav">
-                <NavLink to="/" end className={({ isActive }) => (isActive ? 'active' : '')}>
+                <NavLink to="/" end>
                     Vendors
                 </NavLink>
-                <NavLink to="/orders" className={({ isActive }) => (isActive ? 'active' : '')}>
-                    My Orders
+                <NavLink to="/orders">My Orders</NavLink>
+                <NavLink to="/cart">
+                    Cart <span className="badge">{count}</span>
                 </NavLink>
-                <NavLink to="/cart" className={({ isActive }) => (isActive ? 'active' : '')}>
-                    Cart {count > 0 && <span className="badge">{count}</span>}
-                </NavLink>
+                {user ? (
+                    <>
+                        <span className="user-name">Hi, {user.displayName || user.email}</span>
+                        <button type="button" className="link" onClick={handleLogout}>
+                            Log out
+                        </button>
+                    </>
+                ) : (
+                    <NavLink to="/login">Log in</NavLink>
+                )}
             </nav>
         </header>
-    );
+    )
 }
 
-export default Header;
+export default Header
