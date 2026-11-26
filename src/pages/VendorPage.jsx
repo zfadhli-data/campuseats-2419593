@@ -1,65 +1,53 @@
-import React, { useEffect } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router';
+import React, { useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import VendorCard from '../components/VendorCard';
 import MenuList from '../components/MenuList';
 import { Loading, ErrorMessage } from '../components/Status';
 import { useVendors } from '../hooks/useVendors';
+import { useVendor } from '../hooks/useVendor';
 import { useLocalStorage } from '../hooks/useLocalStorage';
+import { useAuth } from '../hooks/useAuth';
 
 function VendorPage() {
     const { id } = useParams();
     const navigate = useNavigate();
-    const { vendors, loading, error, reload } = useVendors();
+    const { vendors, loading: vendorsLoading, error: vendorsError, reload } = useVendors();
+    const { vendor, menu = [], loading, error } = useVendor(id);
+    const { user } = useAuth();
 
     const [searchParams, setSearchParams] = useSearchParams();
     const selectedCategory = searchParams.get('cat') || 'All';
 
-    // State untuk Sorting (Disimpan dalam LocalStorage)
-    const [sortOrder, setSortOrder] = useLocalStorage('campuseats-sort-order', 'default');
-    const [recentlyViewed, setRecentlyViewed] = useLocalStorage('campuseats-recent', []);
+    const [savedSort, setSavedSort] = useLocalStorage(
+        user ? `ce-sort-${user.uid}` : 'ce-sort-temp',
+        'default'
+    );
+    const [guestSort, setGuestSort] = useState('default');
+    const sortOrder = user ? savedSort : guestSort;
 
-    const vendor = vendors.find((v) => v.id === id);
-
-    useEffect(() => {
-        if (vendor) {
-            setRecentlyViewed((prev) => {
-                const filtered = prev.filter((item) => item.id !== vendor.id);
-                return [{ id: vendor.id, name: vendor.name }, ...filtered].slice(0, 5);
-            });
+    const handleSortChange = (newSort) => {
+        if (user) {
+            setSavedSort(newSort);
+        } else {
+            setGuestSort(newSort);
         }
-    }, [vendor, setRecentlyViewed]);
+    };
 
-    if (loading) return <Loading />;
-    if (error) return <ErrorMessage message={error} onRetry={reload} />;
-
-    if (!vendor) {
-        return (
-            <div className="card error">
-                <h2>Vendor Not Found</h2>
-                <p>There is no vendor registered under ID "{id}".</p>
-                <button
-                    className="btn"
-                    style={{ width: 'auto', marginTop: '1rem' }}
-                    onClick={() => navigate('/')}
-                >
-                    Back to Vendors
-                </button>
-            </div>
-        );
-    }
+    if (vendorsLoading || loading) return <Loading />;
+    if (vendorsError) return <ErrorMessage message={vendorsError} onRetry={reload} />;
+    if (error) return <ErrorMessage message={error} onRetry={() => window.location.reload()} />;
+    if (!vendor) return <p>Vendor not found. <Link to="/">Back to vendors</Link></p>;
 
     const categories = [
         'All',
-        ...new Set(vendor.menu.map((item) => item.category)),
+        ...new Set(menu.map((item) => item.category)),
     ];
 
-    // 1. Tapis mengikut Kategori
     const filteredMenu =
         selectedCategory === 'All'
-            ? vendor.menu
-            : vendor.menu.filter((item) => item.category === selectedCategory);
+            ? menu
+            : menu.filter((item) => item.category === selectedCategory);
 
-    // 2. Susun mengikut Sorting Order
     const sortedMenu = [...filteredMenu].sort((a, b) => {
         if (sortOrder === 'price-low') return a.price - b.price;
         if (sortOrder === 'price-high') return b.price - a.price;
@@ -67,18 +55,24 @@ function VendorPage() {
         return 0;
     });
 
+    const items = sortedMenu.map((item) => ({
+        ...item,
+        vendorName: vendor.name,
+    }));
+
     const handleCategorySelect = (category) => {
+        const nextParams = new URLSearchParams(searchParams);
         if (category === 'All') {
-            searchParams.delete('cat');
-            setSearchParams(searchParams);
+            nextParams.delete('cat');
         } else {
-            setSearchParams({ cat: category });
+            nextParams.set('cat', category);
         }
+        setSearchParams(nextParams);
     };
 
     return (
         <div>
-            <section style={{ marginBottom: '2rem' }}>
+            <section className="section-vendor">
                 <h2>Today's vendors</h2>
                 <div className="grid">
                     {vendors.map((v) => (
@@ -86,32 +80,23 @@ function VendorPage() {
                             key={v.id}
                             vendor={v}
                             isSelected={v.id === vendor.id}
-                            onSelect={(vendorId) => navigate(`/vendor/${vendorId}`)}
+                            onSelect={(selectedId) => navigate(`/vendor/${selectedId}`)}
                         />
                     ))}
                 </div>
             </section>
 
             <section>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '1rem' }}>
-                    <h2 style={{ margin: 0 }}>Menu: {vendor.name}</h2>
+                <div className="menu-header">
+                    <h2>Menu: {vendor.name}</h2>
 
-                    {/* Dropdown Sorting */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                        <label htmlFor="sort" style={{ fontWeight: 600, fontSize: '0.9rem' }}>Sort by:</label>
+                    <div className="sort-container">
+                        <label htmlFor="sort">Sort by:</label>
                         <select
                             id="sort"
+                            className="sort-select"
                             value={sortOrder}
-                            onChange={(e) => setSortOrder(e.target.value)}
-                            style={{
-                                padding: '0.4rem 0.8rem',
-                                borderRadius: '8px',
-                                border: '1px solid #c5cbd3',
-                                font: 'inherit',
-                                fontSize: '0.88rem',
-                                background: '#fff',
-                                cursor: 'pointer'
-                            }}
+                            onChange={(e) => handleSortChange(e.target.value)}
                         >
                             <option value="default">Default</option>
                             <option value="price-low">Price: Low to High</option>
@@ -134,7 +119,7 @@ function VendorPage() {
                     ))}
                 </div>
 
-                <MenuList items={sortedMenu} />
+                <MenuList items={items} />
             </section>
         </div>
     );

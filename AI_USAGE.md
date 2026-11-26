@@ -22,3 +22,19 @@
 - What I asked for: setting react router, add menu, images and add some line for CSS
 - What I kept, changed or rejected, and why: Some of css in the same file with code, I removed it and put in css files.
 - One thing the AI got wrong and how I fixed it: Vendor card and menu display vertically. I update the Vendorcard page fix the layout by using grid and update style in css
+
+## Week 5
+- Tool(s): Gemini
+- What I asked for: Debugging a blank home page screen, and updating the sort feature to save per user (`ce-sort-<uid>`)
+- What I kept, changed or rejected, and why: I kept the Firebase auth context, protected route setup, and per-user sorting logic in `HomePage.jsx` and `useLocalStorage.js`. I rejected the new CSS classes suggested by the AI for `Header.jsx` and changed them back to match the course starter CSS
+- One thing the AI got wrong and how I fixed it: The AI gave custom CSS class names (`site-header`) that broke the header styling, imported `Outlet` from `react-router-dom` causing a blank page. I fixed it by checking all pages to restore the original classes and updating the import to `react-router`
+
+## Week 6
+
+Tool(s): Gemini, Microsoft Copilot
+
+What I asked for: Help with Firestore CRUD, realtime listeners, and debugging errors
+
+What I kept, changed or rejected, and why: I kept the Firestore services, realtime data fetching, and order management code.
+
+One thing the AI got wrong and how I fixed it: The AI suggested code that caused errors in HomePage. I checked the data structure and found that menu data had moved to Firestore, so I updated the pages to use the correct hooks and data sources.

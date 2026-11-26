@@ -1,14 +1,33 @@
 import React from 'react';
-import { useCart } from '../hooks/useCart';
+
+import { useMyOrders } from '../hooks/useMyOrders.js';
+
+import OrderStatus from '../components/OrderStatus.jsx';
+import OrderActions from '../components/OrderActions.jsx';
+
+import { Loading, ErrorMessage } from '../components/Status.jsx';
 
 function OrdersPage() {
-    const { orders } = useCart();
+    const { orders, loading, error } = useMyOrders();
+
+    if (loading) return <Loading />;
+
+    if (error) {
+        return (
+            <ErrorMessage
+                message={error}
+                onRetry={() => window.location.reload()}
+            />
+        );
+    }
 
     if (!orders || orders.length === 0) {
         return (
             <div className="card">
                 <h2>My Orders</h2>
-                <p className="muted">You have not placed any orders yet.</p>
+                <p className="muted">
+                    You have not placed any orders yet.
+                </p>
             </div>
         );
     }
@@ -16,41 +35,41 @@ function OrdersPage() {
     return (
         <div>
             <h2>My Orders</h2>
-            <div className="orders-container">
+
+            <ul className="order-list">
                 {orders.map((order) => (
-                    <div key={order.id} className="card order-card">
-                        <div className="order-header">
-                            <strong>Order #{order.id}</strong>
-                            <span className="muted">
-                                {new Date(order.date).toLocaleTimeString([], {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                    second: '2-digit',
-                                })}
-                            </span>
-                        </div>
-                        <p className="order-info">
-                            <strong>Customer:</strong> {order.name} ({order.mahallah})
+                    <li key={order.id} className="card">
+                        <p className="cart-name">
+                            {order.vendorName} · pickup {order.pickupTime}
                         </p>
-                        <p className="order-info">
-                            <strong>Pickup Time:</strong> {order.pickupTime}
+
+                        <p className="muted">
+                            {order.items
+                                .map((i) => `${i.qty}× ${i.name}`)
+                                .join(', ')}
                         </p>
-                        <ul className="order-items-list">
-                            {order.items.map((line) => (
-                                <li key={line.id || line.item?.id}>
-                                    {line.qty}x {line.name || line.item?.name} - RM{' '}
-                                    {((line.price || line.item?.price) * line.qty).toFixed(2)}
-                                    {/* Digit 7: Displays item order note */}
-                                    {line.note && <span className="order-note">Note: "{line.note}"</span>}
-                                </li>
-                            ))}
-                        </ul>
-                        <p className="order-total-text">
-                            Total: RM {order.total.toFixed(2)}
+
+                        <p className="muted">
+                            Placed{' '}
+                            {order.createdAt
+                                ? order.createdAt
+                                    .toDate()
+                                    .toLocaleString('en-MY')
+                                : 'just now'}
                         </p>
-                    </div>
+
+                        <p className="price">
+                            RM {order.total.toFixed(2)}
+                        </p>
+
+                        <OrderStatus status={order.status} />
+
+                        {order.status === 'Received' && (
+                            <OrderActions order={order} />
+                        )}
+                    </li>
                 ))}
-            </div>
+            </ul>
         </div>
     );
 }
