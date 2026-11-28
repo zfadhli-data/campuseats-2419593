@@ -4,7 +4,7 @@ import { useAuth } from '../hooks/useAuth.js'
 
 function Header() {
     const { count } = useCart()
-    const { user, logout } = useAuth()
+    const { user, role, logout } = useAuth()
     const navigate = useNavigate()
 
     async function handleLogout() {
@@ -14,27 +14,74 @@ function Header() {
 
     return (
         <header className="header">
-            <NavLink to="/" end className="logo-link">
-                <h1 className="logo">CampusEats</h1>
+            <NavLink
+                to="/"
+                end
+                className="logo-link"
+            >
+                <h1 className="logo">
+                    CampusEats
+                </h1>
             </NavLink>
+
             <nav className="nav">
+
                 <NavLink to="/" end>
                     Vendors
                 </NavLink>
-                <NavLink to="/orders">My Orders</NavLink>
-                <NavLink to="/cart">
-                    Cart <span className="badge">{count}</span>
+
+                <NavLink to="/orders">
+                    My Orders
                 </NavLink>
+
+                <NavLink to="/cart">
+                    Cart{' '}
+                    <span className="badge">
+                        {count}
+                    </span>
+                </NavLink>
+
+                {role === 'vendor' && (
+                    <NavLink to="/dashboard">
+                        Dashboard
+                    </NavLink>
+                )}
+
+                {role === 'admin' && (
+                    <NavLink to="/admin">
+                        Admin
+                    </NavLink>
+                )}
+
+                {role === 'student' && (
+                    <NavLink to="/become-vendor">
+                        Sell Food
+                    </NavLink>
+                )}
+
                 {user ? (
                     <>
-                        <span className="user-name">Hi, {user.displayName || user.email}</span>
-                        <button type="button" className="link" onClick={handleLogout}>
+                        <span className="user-name">
+                            Hi,{' '}
+                            {user.displayName ||
+                                user.email}
+                            {role && ` (${role})`}
+                        </span>
+
+                        <button
+                            type="button"
+                            className="link"
+                            onClick={handleLogout}
+                        >
                             Log out
                         </button>
                     </>
                 ) : (
-                    <NavLink to="/login">Log in</NavLink>
+                    <NavLink to="/login">
+                        Log in
+                    </NavLink>
                 )}
+
             </nav>
         </header>
     )

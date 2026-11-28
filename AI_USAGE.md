@@ -31,10 +31,23 @@
 
 ## Week 6
 
-Tool(s): Gemini, Microsoft Copilot
+Tool(s): Microsoft Copilot
 
 What I asked for: Help with Firestore CRUD, realtime listeners, and debugging errors
 
 What I kept, changed or rejected, and why: I kept the Firestore services, realtime data fetching, and order management code.
 
 One thing the AI got wrong and how I fixed it: The AI suggested code that caused errors in HomePage. I checked the data structure and found that menu data had moved to Firestore, so I updated the pages to use the correct hooks and data sources.
+
+## Week 7
+
+Tool(s): Microsoft Copilot
+
+What I asked for: 
+Help with role-based access control, Firestore rules, vendor dashboard, and debugging Firebase errors.
+
+What I kept, changed or rejected, and why:  
+I kept the vendor application, admin approval, vendor dashboard, and order status features because they matched the project requirements.
+
+One thing the AI got wrong and how I fixed it:  
+Some code caused errors. I checked the Firestore structure and updated the components, hooks, and routes to use the correct data.

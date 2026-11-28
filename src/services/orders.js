@@ -12,13 +12,25 @@ import {
 
 import { db } from '../firebase.js'
 
+export const STATUSES = [
+    'Received',
+    'Preparing',
+    'Ready',
+    'Collected',
+]
+
 // One order per vendor in the cart, all in a single batch.
 export async function placeOrders(user, cart, details) {
     const byVendor = new Map()
 
     for (const line of cart) {
-        const lines = byVendor.get(line.item.vendorId) ?? []
-        byVendor.set(line.item.vendorId, [...lines, line])
+        const lines =
+            byVendor.get(line.item.vendorId) ?? []
+
+        byVendor.set(
+            line.item.vendorId,
+            [...lines, line]
+        )
     }
 
     const batch = writeBatch(db)
@@ -35,6 +47,10 @@ export async function placeOrders(user, cart, details) {
             vendorId,
             vendorName: lines[0].item.vendorName,
 
+            // NEW
+            vendorOwnerUid:
+                lines[0].item.vendorOwnerUid ?? null,
+
             items: lines.map(({ item, qty }) => ({
                 itemId: item.id,
                 name: item.name,
@@ -43,7 +59,8 @@ export async function placeOrders(user, cart, details) {
             })),
 
             total: lines.reduce(
-                (sum, { item, qty }) => sum + item.price * qty,
+                (sum, { item, qty }) =>
+                    sum + item.price * qty,
                 0
             ),
 
@@ -55,7 +72,12 @@ export async function placeOrders(user, cart, details) {
     await batch.commit()
 }
 
-export function subscribeToMyOrders(uid, onData, onError) {
+// Student orders
+export function subscribeToMyOrders(
+    uid,
+    onData,
+    onError
+) {
     const q = query(
         collection(db, 'orders'),
         where('studentUid', '==', uid)
@@ -69,11 +91,12 @@ export function subscribeToMyOrders(uid, onData, onError) {
                 ...d.data(),
             }))
 
-            // newest first
             orders.sort(
                 (a, b) =>
-                    (b.createdAt?.toMillis?.() ?? Date.now()) -
-                    (a.createdAt?.toMillis?.() ?? Date.now())
+                    (b.createdAt?.toMillis?.() ??
+                        Date.now()) -
+                    (a.createdAt?.toMillis?.() ??
+                        Date.now())
             )
 
             onData(orders)
@@ -82,17 +105,54 @@ export function subscribeToMyOrders(uid, onData, onError) {
     )
 }
 
-// Update: change ONE field. The other fields of the order stay as they are.
-export function changePickupTime(orderId, pickupTime) {
+// Vendor dashboard orders
+export function subscribeToVendorOrders(
+    ownerUid,
+    onData,
+    onError
+) {
+    const q = query(
+        collection(db, 'orders'),
+        where('vendorOwnerUid', '==', ownerUid)
+    )
+
+    return onSnapshot(
+        q,
+        (snapshot) =>
+            onData(
+                snapshot.docs.map((d) => ({
+                    id: d.id,
+                    ...d.data(),
+                }))
+            ),
+        onError
+    )
+}
+
+// Student edit pickup time
+export function changePickupTime(
+    orderId,
+    pickupTime
+) {
     return updateDoc(
         doc(db, 'orders', orderId),
         { pickupTime }
     )
 }
 
-// Delete: remove the whole document.
+// Student cancel order
 export function cancelOrder(orderId) {
     return deleteDoc(
         doc(db, 'orders', orderId)
     )
 }
+
+// Vendor updates order status
+export const updateOrderStatus = (
+    orderId,
+    status
+) =>
+    updateDoc(
+        doc(db, 'orders', orderId),
+        { status }
+    )
