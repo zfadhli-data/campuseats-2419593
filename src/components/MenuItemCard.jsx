@@ -1,4 +1,4 @@
-import React from 'react';
+import { memo } from 'react'
 
 function MenuItemCard({ item, onAdd, isFavourite, onToggleFav }) {
   return (
@@ -39,4 +39,4 @@ function MenuItemCard({ item, onAdd, isFavourite, onToggleFav }) {
   );
 }
 
-export default MenuItemCard;
+export default memo(MenuItemCard)

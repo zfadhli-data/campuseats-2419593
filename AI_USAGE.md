@@ -51,3 +51,16 @@ I kept the vendor application, admin approval, vendor dashboard, and order statu
 
 One thing the AI got wrong and how I fixed it:  
 Some code caused errors. I checked the Firestore structure and updated the components, hooks, and routes to use the correct data.
+
+## Week 8
+
+Tool(s): Microsoft Copilot
+
+What I asked for:
+Help with Firestore rules troubleshooting, and debugging application errors.
+
+What I kept, changed or rejected, and why:
+I kept the React.memo optimisation for MenuItemCard, useCallback and useMemo in CartProvider, lazy loading for selected pages, unit tests for validation, MenuItemCard and ProtectedRoute, and Firebase Hosting deployment because they improved performance, maintainability and met the lab requirements.
+
+One thing the AI got wrong and how I fixed it:
+The AI initially suggested that the permission issue was related to vendor data. After debugging, I found that the issue was related to Firestore rules and deployment. I updated and redeployed the Firestore rules to resolve the problem.
